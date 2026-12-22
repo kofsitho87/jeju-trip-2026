@@ -661,39 +661,111 @@ button, input, textarea, select { font-family: inherit; }
   padding: 0;
 }
 
-.memo { margin: 10px 0 0; border-top: 1px dashed var(--line-soft); padding-top: 8px; }
-.memo summary {
-  cursor: pointer;
-  font-size: 12px;
-  font-weight: 700;
-  color: #5d6862;
-  list-style: none;
+/* ── Card photo gallery ───────────────────────────── */
+.card-gallery {
+  display: flex;
+  gap: 8px;
+  margin: 10px 0 0;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+  padding: 2px 2px 8px;
+  scrollbar-width: thin;
+  scrollbar-color: #cfc9bb transparent;
+}
+.card-gallery::-webkit-scrollbar { height: 6px; }
+.card-gallery::-webkit-scrollbar-thumb { background: #d6d1c4; border-radius: 999px; }
+.gallery-btn {
+  flex: 0 0 auto;
+  width: 220px;
+  height: 140px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+  background: #e9e6dc;
+  cursor: zoom-in;
+  scroll-snap-align: start;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform .14s ease, box-shadow .14s ease, border-color .14s ease;
+}
+.gallery-btn:hover { transform: translateY(-1px); border-color: #b9c9c2; box-shadow: 0 4px 12px rgba(29, 43, 39, .10); }
+.gallery-btn img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* ── Photo lightbox ───────────────────────────────── */
+body.lightbox-open { overflow: hidden; }
+.lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
   display: flex;
   align-items: center;
-  gap: 6px;
-  user-select: none;
-  width: fit-content;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 23, 20, .92);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y pinch-zoom;
 }
-.memo summary::-webkit-details-marker { display: none; }
-.memo summary::before { content: "▸"; font-size: 10px; display: inline-block; transition: transform .15s ease; }
-.memo[open] summary::before { transform: rotate(90deg); }
-.memo-body { margin-top: 8px; }
-.memo textarea {
-  width: 100%;
-  min-height: 68px;
-  resize: vertical;
-  border: 1px solid #d6d1c4;
-  border-radius: 10px;
-  padding: 9px 10px;
-  font: inherit;
-  font-size: 13px;
-  line-height: 1.5;
-  background: #fff;
-  color: var(--ink);
+.lightbox-figure {
+  margin: 0;
+  max-width: min(100%, 980px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  pointer-events: none;
 }
-.memo-foot { display: flex; justify-content: flex-end; margin-top: 4px; }
-.memo-saved { font-size: 11px; color: var(--green); opacity: 0; transition: opacity .2s ease; }
-.memo-saved.is-on { opacity: 1; }
+.lightbox-img {
+  display: block;
+  max-width: 100%;
+  max-height: 78vh;
+  width: auto;
+  height: auto;
+  border-radius: 12px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .45);
+  background: #1a2421;
+}
+.lightbox-cap { color: #eef2ee; font-size: 12.5px; font-weight: 600; letter-spacing: .01em; text-align: center; }
+.lightbox-name { font-weight: 800; }
+.lightbox-count { color: #b9c9c2; font-variant-numeric: tabular-nums; margin-left: 6px; }
+.lightbox-close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .28);
+  background: rgba(20, 32, 28, .7);
+  color: #fff;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, .28);
+  background: rgba(20, 32, 28, .7);
+  color: #fff;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 0 4px;
+}
+.lightbox-prev { left: 10px; }
+.lightbox-next { right: 10px; }
+.lightbox-close:hover, .lightbox-nav:hover { background: rgba(30, 60, 52, .9); }
 
 /* ── Footer ───────────────────────────────────────── */
 .foot {
@@ -753,6 +825,8 @@ button, input, textarea, select { font-family: inherit; }
   .checks-panel { margin-top: 12px; }
   .to-checks { margin-left: 0; }
   .day-head { margin-top: 14px; }
+  .gallery-btn { width: 200px; height: 128px; }
+  .lightbox-nav { width: 40px; height: 40px; font-size: 26px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

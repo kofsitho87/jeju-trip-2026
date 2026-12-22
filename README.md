@@ -2,7 +2,7 @@
 
 2026년 12월 23일부터 29일까지 제주 6박 7일 여행 일정을 날짜별로 보여 주는 정적 웹 페이지입니다.
 **Kakao Maps JS SDK**를 사용한 인터랙티브 지도(번호 핀, 점선 경로, 날짜 전환 시 자동 범위 맞춤)와
-확인 필요 7건, 저녁 선택지 토글, 체크박스·내 메모(localStorage 저장)를 포함합니다.
+확인 필요 7건, 저녁 선택지 토글, 체크박스(localStorage 저장), 장소별 사진 갤러리와 전체 화면 사진 보기를 포함합니다.
 
 - 배포 주소: <https://kofsitho87.github.io/jeju-trip-2026/>
 - 저장소: <https://github.com/kofsitho87/jeju-trip-2026>
@@ -14,7 +14,8 @@
 | `index.html` | 페이지 마크업 |
 | `style.css` | 밝고 차분한 에디토리얼 스타일 · 모바일/데스크톱 반응형 |
 | `data.js` | 7일 일정 데이터 (장소·좌표·영업시간·확인 항목) |
-| `app.js` | 탭·카드·확인 패널·메모·Kakao Maps 렌더링 |
+| `app.js` | 탭·카드·확인 패널·사진 갤러리·라이트박스·Kakao Maps 렌더링 |
+| `images/` | 장소별 사진(JPEG, 최대 720px 폭, Google Maps 장소 사진에서 내려받아 압축) |
 | `config.js` | `window.KAKAO_MAP_JS_KEY` 기본값(비어 있음). 배포 시 워크플로가 덮어씀 |
 | `.github/workflows/deploy.yml` | GitHub Pages 배포 + Actions Secret으로 `config.js` 생성 |
 

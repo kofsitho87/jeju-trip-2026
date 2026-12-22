@@ -1,11 +1,10 @@
-/* 제주, 서쪽부터 일주일 — app logic (tabs, cards, checks, memos, Kakao Maps) */
+/* 제주, 서쪽부터 일주일 — app logic (tabs, cards, checks, photos, Kakao Maps) */
 (function () {
   "use strict";
 
   var STORAGE = {
     key: "kakao_map_js_key",
     checks: "jeju2026.checks.v1",
-    memos: "jeju2026.memos.v1",
     choices: "jeju2026.choices.v1"
   };
 
@@ -41,7 +40,6 @@
     dayIdx: 0,
     choices: {},
     checks: storageGetJson(STORAGE.checks, {}),
-    memos: storageGetJson(STORAGE.memos, {}),
     activeCardId: null
   };
 
@@ -331,6 +329,18 @@
         '<button type="button" class="copy-btn" data-copy="' + esc(stop.address) + '">주소 복사</button>' +
       "</div>";
 
+    var gallery = (stop.images && stop.images.length)
+      ? '<div class="card-gallery" role="group" aria-label="' + esc(stop.name) + ' 사진">' +
+        stop.images.map(function (src, idx) {
+          var alt = stop.name + " 사진 " + (idx + 1);
+          return '<button type="button" class="gallery-btn" data-gallery-card="' + esc(stop.cardId) +
+            '" data-gallery-index="' + idx + '" aria-label="' + esc(alt + " 크게 보기") + '">' +
+            '<img src="' + esc(src) + '" alt="' + esc(alt) + '" loading="lazy" decoding="async" width="220" height="140">' +
+            "</button>";
+        }).join("") +
+      "</div>"
+      : "";
+
     var hoursLine = stop.hours
       ? '<p class="hours">' + esc(TRIP.meta.dataNote) + " · " + esc(stop.hours) + "</p>"
       : "";
@@ -355,7 +365,6 @@
       "</div>";
     }
 
-    var memoVal = state.memos[stop.cardId] || "";
     return '<article class="card' + (isFree ? " is-free" : "") + '" id="card-' + esc(stop.cardId) +
       '" data-card-id="' + esc(stop.cardId) + '">' +
       '<div class="card-top">' +
@@ -370,21 +379,12 @@
         "</div>" +
       "</div>" +
       addrRow +
+      gallery +
       '<p class="desc">' + esc(stop.desc) + "</p>" +
       hoursLine +
       verifiedLine +
       extraLinks +
       checkRow +
-      '<details class="memo" data-memo-details="' + esc(stop.cardId) + '">' +
-        "<summary>내 메모</summary>" +
-        '<div class="memo-body">' +
-          '<label class="sr-only" for="memo-' + esc(stop.cardId) + '">' + esc(stop.name) + " 내 메모</label>" +
-          '<textarea id="memo-' + esc(stop.cardId) + '" data-memo-id="' + esc(stop.cardId) + '" placeholder="이 장소에 대해 남길 메모…">' +
-            esc(memoVal) +
-          "</textarea>" +
-          '<div class="memo-foot"><span class="memo-saved" data-memo-saved="' + esc(stop.cardId) + '">저장됨</span></div>' +
-        "</div>" +
-      "</details>" +
     "</article>";
   }
 
@@ -501,17 +501,110 @@
     if (item) item.classList.toggle("is-checked", checked);
   }
 
-  /* ── memos ───────────────────────────────────────────────────── */
-  var memoTimers = {};
-  function saveMemos() {
-    storageSetJson(STORAGE.memos, state.memos);
+  /* ── photo lightbox ──────────────────────────────────────────── */
+  var lightbox = { el: null, imgEl: null, nameEl: null, countEl: null, prevEl: null, nextEl: null, items: [], idx: 0, name: "", lastFocus: null, swipeJust: false };
+
+  function ensureLightbox() {
+    if (lightbox.el) return lightbox.el;
+    var el = document.createElement("div");
+    el.className = "lightbox";
+    el.setAttribute("role", "dialog");
+    el.setAttribute("aria-modal", "true");
+    el.setAttribute("aria-label", "사진 크게 보기");
+    el.hidden = true;
+    el.innerHTML =
+      '<figure class="lightbox-figure">' +
+        '<img class="lightbox-img" alt="">' +
+        '<figcaption class="lightbox-cap"><span class="lightbox-name"></span> <span class="lightbox-count"></span></figcaption>' +
+      "</figure>" +
+      '<button type="button" class="lightbox-close" aria-label="닫기">×</button>' +
+      '<button type="button" class="lightbox-nav lightbox-prev" aria-label="이전 사진">‹</button>' +
+      '<button type="button" class="lightbox-nav lightbox-next" aria-label="다음 사진">›</button>';
+    document.body.appendChild(el);
+    lightbox.el = el;
+    lightbox.imgEl = el.querySelector(".lightbox-img");
+    lightbox.nameEl = el.querySelector(".lightbox-name");
+    lightbox.countEl = el.querySelector(".lightbox-count");
+    lightbox.prevEl = el.querySelector(".lightbox-prev");
+    lightbox.nextEl = el.querySelector(".lightbox-next");
+
+    el.addEventListener("click", function (e) {
+      if (lightbox.swipeJust) return;
+      if (e.target.closest(".lightbox-prev")) { stepLightbox(-1); return; }
+      if (e.target.closest(".lightbox-next")) { stepLightbox(1); return; }
+      closeLightbox();
+    });
+
+    var startX = null, startY = null;
+    el.addEventListener("touchstart", function (e) {
+      if (!e.touches || e.touches.length !== 1) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    el.addEventListener("touchend", function (e) {
+      if (startX == null) return;
+      var t = e.changedTouches && e.changedTouches[0];
+      var dx = t ? t.clientX - startX : 0;
+      var dy = t ? t.clientY - startY : 0;
+      startX = null;
+      startY = null;
+      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        lightbox.swipeJust = true;
+        setTimeout(function () { lightbox.swipeJust = false; }, 450);
+        stepLightbox(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+
+    document.addEventListener("keydown", function (e) {
+      if (el.hidden) return;
+      if (e.key === "Escape") { e.preventDefault(); closeLightbox(); }
+      else if (e.key === "ArrowLeft") { e.preventDefault(); stepLightbox(-1); }
+      else if (e.key === "ArrowRight") { e.preventDefault(); stepLightbox(1); }
+    });
+    return el;
   }
-  function flashMemoSaved(cardId) {
-    var el = cardsEl.querySelector('[data-memo-saved="' + cardId + '"]');
-    if (!el) return;
-    el.classList.add("is-on");
-    clearTimeout(el.__t);
-    el.__t = setTimeout(function () { el.classList.remove("is-on"); }, 1200);
+
+  function showLightboxItem() {
+    var src = lightbox.items[lightbox.idx];
+    var alt = lightbox.name + " 사진 " + (lightbox.idx + 1);
+    lightbox.imgEl.src = src;
+    lightbox.imgEl.alt = alt;
+    lightbox.nameEl.textContent = lightbox.name;
+    lightbox.countEl.textContent = (lightbox.idx + 1) + " / " + lightbox.items.length;
+    var multi = lightbox.items.length > 1;
+    lightbox.prevEl.hidden = !multi;
+    lightbox.nextEl.hidden = !multi;
+  }
+
+  function openLightbox(cardId, index) {
+    var loc = findStop(cardId);
+    if (!loc || !loc.stop.images || !loc.stop.images.length) return;
+    var el = ensureLightbox();
+    lightbox.items = loc.stop.images.slice();
+    lightbox.name = loc.stop.name;
+    lightbox.idx = Math.max(0, Math.min(lightbox.items.length - 1, index || 0));
+    lightbox.lastFocus = document.activeElement;
+    showLightboxItem();
+    el.hidden = false;
+    document.body.classList.add("lightbox-open");
+    var closeBtn = el.querySelector(".lightbox-close");
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeLightbox() {
+    if (!lightbox.el || lightbox.el.hidden) return;
+    lightbox.el.hidden = true;
+    document.body.classList.remove("lightbox-open");
+    if (lightbox.lastFocus && typeof lightbox.lastFocus.focus === "function") {
+      try { lightbox.lastFocus.focus(); } catch (e) { /* ignore */ }
+    }
+    lightbox.lastFocus = null;
+  }
+
+  function stepLightbox(dir) {
+    if (!lightbox.items.length) return;
+    lightbox.idx = (lightbox.idx + dir + lightbox.items.length) % lightbox.items.length;
+    showLightboxItem();
   }
 
   /* ── copy address ────────────────────────────────────────────── */
@@ -792,6 +885,11 @@
       if (numBtn) { focusMarker(numBtn.getAttribute("data-num-card")); return; }
       var copyBtn = e.target.closest("button[data-copy]");
       if (copyBtn) { handleCopy(copyBtn); return; }
+      var galleryBtn = e.target.closest("button[data-gallery-index]");
+      if (galleryBtn) {
+        openLightbox(galleryBtn.getAttribute("data-gallery-card"), Number(galleryBtn.getAttribute("data-gallery-index")));
+        return;
+      }
       var toChecks = e.target.closest("button[data-to-checks]");
       if (toChecks) {
         openChecksPanelFromCard(toChecks.closest(".card"));
@@ -807,28 +905,6 @@
       else delete state.checks[cardId];
       saveChecks();
       syncCheckUI(cardId);
-    });
-
-    cardsEl.addEventListener("input", function (e) {
-      var ta = e.target.closest ? e.target.closest("textarea[data-memo-id]") : null;
-      if (!ta) return;
-      var cardId = ta.getAttribute("data-memo-id");
-      state.memos[cardId] = ta.value;
-      clearTimeout(memoTimers[cardId]);
-      memoTimers[cardId] = setTimeout(function () {
-        saveMemos();
-        flashMemoSaved(cardId);
-      }, 300);
-    });
-
-    cardsEl.addEventListener("change", function (e) {
-      var ta = e.target.closest ? e.target.closest("textarea[data-memo-id]") : null;
-      if (!ta) return;
-      var cardId = ta.getAttribute("data-memo-id");
-      state.memos[cardId] = ta.value;
-      clearTimeout(memoTimers[cardId]);
-      saveMemos();
-      flashMemoSaved(cardId);
     });
 
     zoomInEl.addEventListener("click", function () {
