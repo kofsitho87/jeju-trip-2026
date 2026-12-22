@@ -174,11 +174,9 @@
   }
 
   function getActiveStops(day, dayIdx) {
-    var chosenMap = state.choices[dayIdx] || {};
     var out = [];
     var num = 0;
     day.stops.forEach(function (stop) {
-      if (stop.choice && chosenMap[stop.choice.group] && stop.choice.id !== chosenMap[stop.choice.group]) return;
       var item = Object.assign({}, stop);
       if (!stop.free && !stop.noMap && typeof stop.lat === "number" && typeof stop.lng === "number") {
         num += 1;
@@ -403,21 +401,11 @@
     mapSkyEl.textContent = "오전 " + day.weather.morning + " → 오후 " + day.weather.afternoon;
     mapWindEl.textContent = "강수 " + day.weather.pop + "%" + (day.weather.wind ? " · 강한 바람" : "");
 
-    var info = getChoiceInfo(day, state.dayIdx);
-    if (info) {
-      choiceToggleEl.hidden = false;
-      choiceToggleEl.textContent = info.currentOption.toggle;
-      choiceToggleEl.setAttribute("data-group", info.group);
-      mapAltToggleEl.hidden = false;
-      mapAltToggleEl.textContent = "다른 저녁 후보 · " + info.nextOption.label + " 보기";
-      mapHintEl.hidden = true;
-    } else {
-      choiceToggleEl.hidden = true;
-      choiceToggleEl.textContent = "";
-      mapAltToggleEl.hidden = true;
-      mapAltToggleEl.textContent = "";
-      mapHintEl.hidden = false;
-    }
+    choiceToggleEl.hidden = true;
+    choiceToggleEl.textContent = "";
+    mapAltToggleEl.hidden = true;
+    mapAltToggleEl.textContent = "";
+    mapHintEl.hidden = false;
 
     var activeStops = getActiveStops(day, state.dayIdx);
     renderCards(day, activeStops);
