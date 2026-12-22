@@ -29,8 +29,8 @@ const TRIP = {
         dinner: {
           default: "honjeo",
           options: [
-            { id: "honjeo", label: "혼저 · 금능", toggle: "찰리스로 변경", altLabel: "찰리스 한림협재본점" },
-            { id: "charlis", label: "찰리스 한림협재본점", toggle: "혼저로 변경", altLabel: "혼저 · 금능" }
+            { id: "honjeo", label: "혼저 · 금능", toggle: "찰리스로 변경" },
+            { id: "charlis", label: "찰리스 한림협재본점", toggle: "혼저로 변경" }
           ]
         }
       },
@@ -387,8 +387,8 @@ const TRIP = {
         dinner: {
           default: "baegam",
           options: [
-            { id: "baegam", label: "백암숯불집 세화본점", toggle: "탐나는문어로 변경", altLabel: "탐나는문어 하도점" },
-            { id: "tamna", label: "탐나는문어 하도점", toggle: "백암숯불집으로 변경", altLabel: "백암숯불집 세화본점" }
+            { id: "baegam", label: "백암숯불집 세화본점", toggle: "탐나는문어로 변경" },
+            { id: "tamna", label: "탐나는문어 하도점", toggle: "백암숯불집으로 변경" }
           ]
         }
       },

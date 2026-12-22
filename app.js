@@ -409,7 +409,7 @@
       choiceToggleEl.textContent = info.currentOption.toggle;
       choiceToggleEl.setAttribute("data-group", info.group);
       mapAltToggleEl.hidden = false;
-      mapAltToggleEl.textContent = "다른 저녁 후보 · " + info.nextOption.altLabel + " 보기";
+      mapAltToggleEl.textContent = "다른 저녁 후보 · " + info.nextOption.label + " 보기";
       mapHintEl.hidden = true;
     } else {
       choiceToggleEl.hidden = true;
